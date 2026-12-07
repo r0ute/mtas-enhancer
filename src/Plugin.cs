@@ -34,6 +34,17 @@ public class Plugin : BaseUnityPlugin
     class Patch
     {
 
+        [HarmonyPatch(typeof(LoadingMaskForStart), "DisplayWarning")]
+        [HarmonyPrefix]
+        static bool OnLoadingMaskForStartDisplayWarning(LoadingMaskForStart __instance)
+        {
+            var logoField = AccessTools.Field(typeof(LoadingMaskForStart), "logo");
+            var logo = (GameObject)logoField.GetValue(__instance);
+            logo?.SetActive(false);
+
+            return false;
+        }
+
         [HarmonyPatch(typeof(PlayerBagForGiftPartControl), "CheckItem")]
         [HarmonyPostfix]
         static void OnPlayerBagForGiftPartControlCheckItem(PlayerBagForGiftPartControl __instance, int index, ref bool __result)
