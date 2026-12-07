@@ -28,8 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="THAssembly" Private="false">
+    <Reference Include="Assembly-CSharp" Private="false">
       <HintPath>lib\Managed\Assembly-CSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="Pathea.Framework" Private="false">
+      <HintPath>lib\Managed\Pathea.Framework.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

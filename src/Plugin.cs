@@ -1,7 +1,9 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using Pathea.FrameworkNs;
 using Pathea.SendGiftNs;
+using Pathea.UISystemV2.UI;
 using Pathea.UISystemV2.UIControl;
 
 
@@ -31,34 +33,29 @@ public class Plugin : BaseUnityPlugin
         [HarmonyPostfix]
         static void OnCheckItem(PlayerBagForGiftPartControl __instance, int index, ref bool __result)
         {
-            (__instance.UIRef.FilterMode != FilterType.CanGiveGift)
-            return;
-
-            if (!__result || index < 0)
+            if (index < 0)
                 return;
 
+            var ui = Traverse.Create(__instance).Property("UIRef").GetValue<StoragePartUI>();
             var item = __instance.CurItemContainer.GetDisplayInfo(index).Item;
+            var npc = __instance.CurNpc;
 
-            if (item == null)
+            if (ui == null || ui.FilterMode != FilterType.CanGiveGift || item == null || npc == null)
             {
-                __result = false;
                 return;
             }
 
-            var sendGift = Module<SendGiftModule>.Self;
+            var gifts = Module<SendGiftModule>.Self;
+            __result = gifts.CanSendGift(item);
 
-            int likeIndex = sendGift.GetCurLikeIndex(
-                __instance.CurNpc.id,
-                item.PrototypeId
-            );
+            if (!__result)
+                return;
 
-            // Keep only liked/loved gifts.
-            // Adjust these values if the game's like-index enum uses
-            // different numeric values.
-            __result = likeIndex == 1 || likeIndex == 2;
+            int preference = gifts.GetCurLikeIndex(npc.id, item.PrototypeId);
+
+            __result = preference >= 2;
         }
 
-
-
     }
+
 }
