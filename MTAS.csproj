@@ -34,5 +34,8 @@
     <Reference Include="Pathea.Framework" Private="false">
       <HintPath>lib\Managed\Pathea.Framework.dll</HintPath>
     </Reference>
+    <Reference Include="Unity.TextMeshPro" Private="false">
+      <HintPath>lib\Managed\Unity.TextMeshPro.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

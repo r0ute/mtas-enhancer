@@ -1,10 +1,14 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using Pathea.CreationNs;
 using Pathea.FrameworkNs;
+using Pathea.ItemNs;
+using Pathea.MuseumNs;
 using Pathea.SendGiftNs;
 using Pathea.UISystemV2.UI;
 using Pathea.UISystemV2.UIControl;
+using TMPro;
 
 
 namespace MTAS.src;
@@ -31,7 +35,7 @@ public class Plugin : BaseUnityPlugin
 
         [HarmonyPatch(typeof(PlayerBagForGiftPartControl), "CheckItem")]
         [HarmonyPostfix]
-        static void OnCheckItem(PlayerBagForGiftPartControl __instance, int index, ref bool __result)
+        static void OnPlayerBagForGiftPartControlCheckItem(PlayerBagForGiftPartControl __instance, int index, ref bool __result)
         {
             if (index < 0)
                 return;
@@ -54,6 +58,33 @@ public class Plugin : BaseUnityPlugin
             int preference = gifts.GetCurLikeIndex(npc.id, item.PrototypeId);
 
             __result = preference >= 2;
+        }
+
+
+        [HarmonyPatch(typeof(HandBookListPageBarUI), "Set")]
+        [HarmonyPostfix]
+        static void OnSet(HandBookListPageBarUI __instance, int index, ItemPrototype config, CreationConfig creationConfig, bool isLock)
+        {
+            if (isLock || config == null)
+                return;
+
+            MuseumModule museum = Module<MuseumModule>.Self;
+
+            if (museum == null)
+                return;
+
+            bool donated = museum.HasExhibi(config.id);
+            bool canDonate = museum.CanSubmit(config.id);
+
+            if (!donated && !canDonate)
+                return;
+
+            var nameText = (TextMeshProUGUI)AccessTools.Field(typeof(HandBookListPageBarUI), "nameText")
+                .GetValue(__instance);
+
+            nameText.text += donated
+                ? "<sup>D</sup>"
+                : "<sup>N</sup>";
         }
 
     }
