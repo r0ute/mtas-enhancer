@@ -1,6 +1,9 @@
-﻿using BepInEx;
+﻿using System.Collections.Generic;
+using System.Linq;
+using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using Pathea.AnimalCardFight;
 using Pathea.CreationNs;
 using Pathea.FrameworkNs;
 using Pathea.ItemNs;
@@ -10,6 +13,7 @@ using Pathea.UISystemV2.UI;
 using Pathea.UISystemV2.UIControl;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 
 namespace MTAS.src;
@@ -101,6 +105,43 @@ public class Plugin : BaseUnityPlugin
                 .Field("nameText")
                 .GetValue<TextMeshProUGUI>()
                 .text += "<b><sup>N</sup></b>";
+        }
+
+
+        [HarmonyPatch(typeof(AnimalCardFightPartUI), "SetGroup")]
+        [HarmonyPostfix]
+        static void OnSetGroup(AnimalCardFightPartUI __instance, bool state)
+        {
+            var cards = Traverse.Create(__instance)
+                .Field("playerCards")
+                .GetValue<List<PlayerCardElement>>();
+
+            if (cards == null) return;
+
+            foreach (var card in cards)
+            {
+                if (card != null)
+                    card.GetComponent<Image>().color = Color.white;
+            }
+
+            CardType[] priority =
+            {
+                CardType.elephants,
+                CardType.wolves,
+                CardType.mice,
+                CardType.cats
+            };
+
+            foreach (var type in priority)
+            {
+                foreach (var card in cards)
+                {
+                    if (card == null || card.card != type) continue;
+
+                    card.GetComponent<Image>().color = Color.green;
+                    return;
+                }
+            }
         }
 
     }
