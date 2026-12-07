@@ -1,7 +1,4 @@
-﻿
-using System.Collections.Generic;
-using System.Linq;
-using BepInEx;
+﻿using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using Pathea.CreationNs;
@@ -12,6 +9,7 @@ using Pathea.SendGiftNs;
 using Pathea.UISystemV2.UI;
 using Pathea.UISystemV2.UIControl;
 using TMPro;
+using UnityEngine;
 
 
 namespace MTAS.src;
@@ -35,52 +33,6 @@ public class Plugin : BaseUnityPlugin
     [HarmonyPatch]
     class Patch
     {
-        private static HashSet<int> museumSubmittedItemsCache;
-
-        private static void RebuildMuseumSubmittedItemsCache(MuseumModule museum)
-        {
-            museumSubmittedItemsCache = [.. museum.submitExhibitionItem
-                .Where(item => item?.itemInstance != null)
-                .Select(item => item.itemInstance.PrototypeId)];
-
-            Logger.LogDebug($"RebuildMuseumSubmittedItemsCache: {museumSubmittedItemsCache.Count} items");
-        }
-
-        [HarmonyPatch(typeof(MuseumModule), "Deserialize")]
-        [HarmonyPostfix]
-        static void OnMuseumModuleInit(MuseumModule __instance)
-        {
-            RebuildMuseumSubmittedItemsCache(__instance);
-        }
-
-        [HarmonyPatch(typeof(MuseumModule), "AddSubmitItem")]
-        [HarmonyPostfix]
-        static void OnAddSubmitItem(ItemInstance item)
-        {
-            if (item == null)
-                return;
-
-            museumSubmittedItemsCache?.Add(item.PrototypeId);
-            Logger.LogDebug($"OnAddSubmitItem: {museumSubmittedItemsCache.Count} items");
-        }
-
-        [HarmonyPatch(typeof(MuseumModule), nameof(MuseumModule.CanSubmit))]
-        [HarmonyPrefix]
-        static bool OnMuseumModuleCanSubmit(MuseumModule __instance, int itemId, ref bool __result)
-        {
-            if (ExhibitionItemBaseData.Get(itemId) == null)
-            {
-                __result = false;
-                return false;
-            }
-
-            if (museumSubmittedItemsCache == null)
-                RebuildMuseumSubmittedItemsCache(__instance);
-
-            Logger.LogDebug($"OnMuseumModuleCanSubmit: {museumSubmittedItemsCache.Count} items");
-            __result = !museumSubmittedItemsCache.Contains(itemId);
-            return false;
-        }
 
         [HarmonyPatch(typeof(PlayerBagForGiftPartControl), "CheckItem")]
         [HarmonyPostfix]
@@ -121,6 +73,7 @@ public class Plugin : BaseUnityPlugin
             __result = gifts.GetCurLikeIndex(npc.id, item.PrototypeId) >= 2;
         }
 
+
         [HarmonyPatch(typeof(HandBookListPageBarUI), "Set")]
         [HarmonyPostfix]
         static void OnSet(HandBookListPageBarUI __instance, int index, ItemPrototype config, CreationConfig creationConfig, bool isLock)
@@ -138,5 +91,7 @@ public class Plugin : BaseUnityPlugin
                 .GetValue<TextMeshProUGUI>()
                 .text += "<b><sup>N</sup></b>";
         }
+
     }
+
 }
