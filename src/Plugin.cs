@@ -110,19 +110,13 @@ public class Plugin : BaseUnityPlugin
 
         [HarmonyPatch(typeof(AnimalCardFightPartUI), "SetGroup")]
         [HarmonyPostfix]
-        static void OnSetGroup(AnimalCardFightPartUI __instance, bool state)
+        static void OnAnimalCardFightPartUISetGroup(AnimalCardFightPartUI __instance, bool state)
         {
             var cards = Traverse.Create(__instance)
                 .Field("playerCards")
                 .GetValue<List<PlayerCardElement>>();
 
             if (cards == null) return;
-
-            foreach (var card in cards)
-            {
-                if (card != null)
-                    card.GetComponent<Image>().color = Color.white;
-            }
 
             CardType[] priority =
             {
@@ -132,16 +126,29 @@ public class Plugin : BaseUnityPlugin
                 CardType.cats
             };
 
-            foreach (var type in priority)
-            {
-                foreach (var card in cards)
-                {
-                    if (card == null || card.card != type) continue;
+            var bestType = priority.FirstOrDefault(type =>
+                cards.Any(card => card != null && card.card == type));
 
-                    card.GetComponent<Image>().color = Color.green;
-                    return;
-                }
-            }
+            bool hasBest = cards.Any(card => card != null && card.card == bestType);
+
+            foreach (var card in cards.Where(card => card != null))
+                card.GetComponent<Image>().color =
+                    hasBest && card.card == bestType ? Color.white : Color.gray;
+        }
+
+        [HarmonyPatch(typeof(AnimalCardFightPartUI), "SePlayertAnimation")]
+        [HarmonyPrefix]
+        static void OnAnimalCardFightPartUISePlayertAnimation(AnimalCardFightPartUI __instance, int index)
+        {
+            var cards = Traverse.Create(__instance)
+                .Field("playerCards")
+                .GetValue<List<PlayerCardElement>>();
+
+            if (cards == null || index < 0 || index >= cards.Count) return;
+
+            var image = cards[index]?.GetComponent<Image>();
+            if (image != null)
+                image.color = Color.white;
         }
 
     }
