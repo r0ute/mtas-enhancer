@@ -9,6 +9,7 @@ using Pathea.SendGiftNs;
 using Pathea.UISystemV2.UI;
 using Pathea.UISystemV2.UIControl;
 using TMPro;
+using UnityEngine;
 
 
 namespace MTAS.src;
@@ -41,23 +42,35 @@ public class Plugin : BaseUnityPlugin
                 return;
 
             var ui = Traverse.Create(__instance).Property("UIRef").GetValue<StoragePartUI>();
-            var item = __instance.CurItemContainer.GetDisplayInfo(index).Item;
+
+            if (ui == null || ui.FilterMode != FilterType.CanGiveGift)
+                return;
+
             var npc = __instance.CurNpc;
 
-            if (ui == null || ui.FilterMode != FilterType.CanGiveGift || item == null || npc == null)
+            if (npc == null)
+                return;
+
+            var item = __instance.CurItemContainer.GetDisplayInfo(index).Item;
+
+            if (item == null)
+                return;
+
+            var gifts = Module<SendGiftModule>.Self;
+
+            if (gifts == null)
             {
+                __result = false;
                 return;
             }
 
-            var gifts = Module<SendGiftModule>.Self;
-            __result = gifts.CanSendGift(item);
-
-            if (!__result)
+            if (!gifts.CanSendGift(item))
+            {
+                __result = false;
                 return;
+            }
 
-            int preference = gifts.GetCurLikeIndex(npc.id, item.PrototypeId);
-
-            __result = preference >= 2;
+            __result = gifts.GetCurLikeIndex(npc.id, item.PrototypeId) >= 2;
         }
 
 
@@ -68,23 +81,15 @@ public class Plugin : BaseUnityPlugin
             if (isLock || config == null)
                 return;
 
-            MuseumModule museum = Module<MuseumModule>.Self;
+            var museum = Module<MuseumModule>.Self;
 
-            if (museum == null)
+            if (museum == null || !museum.CanSubmit(config.id))
                 return;
 
-            bool donated = museum.HasExhibi(config.id);
-            bool canDonate = museum.CanSubmit(config.id);
-
-            if (!donated && !canDonate)
-                return;
-
-            var nameText = (TextMeshProUGUI)AccessTools.Field(typeof(HandBookListPageBarUI), "nameText")
-                .GetValue(__instance);
-
-            nameText.text += donated
-                ? "<sup>D</sup>"
-                : "<sup>N</sup>";
+            Traverse.Create(__instance)
+                .Field("nameText")
+                .GetValue<TextMeshProUGUI>()
+                .text += "<b><sup>N</sup></b>";
         }
 
     }
